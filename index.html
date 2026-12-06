@@ -40,14 +40,12 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .tabs{display:flex;gap:4px;background:var(--bg2);border-radius:12px;padding:4px}
 .tabs button{border:0;background:none;min-height:40px;padding:0 14px;border-radius:9px;color:var(--mute);font-weight:500}
 .tabs button[aria-current=page]{background:var(--ink);color:var(--bg);font-weight:700}
-.snd{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center;padding:0;flex:none;color:var(--ink)}.snd svg{width:22px;height:22px}.snd[aria-pressed=false]{color:var(--mute)}
 .chip{display:flex;align-items:center;gap:8px;border:0;background:var(--card);border-radius:999px;padding:4px 14px 4px 4px;min-height:44px;font-weight:700}
 @media(max-width:600px){.tabs{order:3;width:100%}.tabs button{flex:1;padding:0 6px}}
 </style>
 <header class="top"><div class="wrap">
   <button class="logo" id="logo" aria-label="Sydney Sizzle, home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><defs><radialGradient id="sg" cx="40%" cy="38%"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff6a2b"/></radialGradient></defs><g stroke="#ffb02e" stroke-width="2.4" stroke-linecap="round"><path d="M15 2v4M15 24v4M2 15h4M24 15h4M5.8 5.8l2.8 2.8M21.4 21.4l2.8 2.8M5.8 24.2l2.8-2.8M21.4 8.6l2.8-2.8"/></g><circle cx="15" cy="15" r="7.2" fill="url(#sg)"/></svg>Sydney Sizzle</button>
   <nav class="tabs" id="tabs" aria-label="Sections"><button data-v="home" aria-current="page">Play</button><button data-v="board">Leaderboard</button><button data-v="map">Map</button></nav>
-  <button class="snd" id="snd" aria-pressed="true" aria-label="Sound effects"></button>
   <button class="chip" id="chip" hidden></button>
 </div></header>
 
@@ -577,9 +575,8 @@ async function syncPending(){
 }
 
 /* ---------- sound effects: synthesised with Web Audio, no files ---------- */
-const SND_KEY='sizzle.sound';
 const SFX=(()=>{
-  let ctx=null, out=null, nb=null, on=ls.get(SND_KEY,true)!==false, lastTick=0;
+  let ctx=null, out=null, nb=null, lastTick=0;
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function init(){
     if(ctx) return ctx; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
@@ -589,8 +586,8 @@ const SFX=(()=>{
     nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
     return ctx;
   }
-  function unlock(){ if(!on) return; const c=init(); if(c&&c.state!=='running') c.resume().catch(()=>{}) }
-  const live=()=>on&&ctx&&ctx.state==='running';
+  function unlock(){ const c=init(); if(c&&c.state!=='running') c.resume().catch(()=>{}) }
+  const live=()=>ctx&&ctx.state==='running';
   function shape(g,t0,a,d,v){ g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(Math.max(v,.0002),t0+a); g.gain.exponentialRampToValueAtTime(.0001,t0+d) }
   function tone(f,d,o){ if(!live()) return; o=o||{}; const t0=ctx.currentTime+(o.at||0), os=ctx.createOscillator(), g=ctx.createGain();
     os.type=o.type||'sine'; os.frequency.setValueAtTime(f,t0); if(o.to) os.frequency.exponentialRampToValueAtTime(o.to,t0+d);
@@ -602,8 +599,6 @@ const SFX=(()=>{
   const arp=(ms,at,step,v,type,d)=>ms.forEach((m,i)=>tone(mtof(m),d||.22,{at:at+i*step,v:v||.14,type:type||'triangle'}));
   const sparkle=(at,n,span)=>{ for(let i=0;i<n;i++) tone(2000+Math.random()*2600,.09,{at:at+Math.random()*span,v:.05}) };
   return {
-    isOn:()=>on,
-    set(v){ on=v; ls.set(SND_KEY,v); if(v){ unlock(); setTimeout(()=>bell(84,0,.12,.25),60) } },
     unlock,
     tick(rank){ if(!live()) return; const now=performance.now(); if(now-lastTick<32) return; lastTick=now;
       tone(240+(1-(rank-1)/Math.max(1,N-1))*960,.035,{type:'triangle',v:.07}) },          // hotter = higher click
@@ -956,10 +951,6 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 $('pick').addEventListener('click',e=>{const c=e.target.closest('[data-cam]');if(c){openPm(c.dataset.cam);return} const b=e.target.closest('button[data-p]');if(!b)return;player=b.dataset.p;ls.set(PKEY,player);SFX.pick();render()});
 $('go').onclick=start; $('again').onclick=start;
 $('lock').onclick=lockIn; $('next').onclick=next;
-const SND_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const SND_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-function sndPaint(){ const b=$('snd'), o=SFX.isOn(); b.innerHTML=o?SND_ON:SND_OFF; b.setAttribute('aria-pressed',String(o)); b.title=o?'Sound on':'Sound off' }
-$('snd').onclick=()=>{ SFX.set(!SFX.isOn()); sndPaint() }; sndPaint();
 $('guess').addEventListener('input',()=>{updBubble(); SFX.tick(guessRank())});
 $('guess').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lockIn()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
