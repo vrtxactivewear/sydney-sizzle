@@ -432,6 +432,20 @@ const SEASON=2; /* scores reset 6 Dec 2026: games saved before season 2 are igno
 const inSeason=g=>!!g&&+g.v>=SEASON;
 let local=ls.get(KEY,[]); if(!Array.isArray(local)) local=[];
 { const n=local.length; local=local.filter(inSeason); if(local.length!==n) ls.set(KEY,local) }
+/* games carried over from the old Claude version arrive as #import=<base64url JSON> */
+let IMPORTED=0;
+{ const m=/^#import=([A-Za-z0-9_-]+)$/.exec(location.hash||'');
+  if(m){
+    try{ let b=m[1].replace(/-/g,'+').replace(/_/g,'/'); b+='='.repeat((4-b.length%4)%4);
+      const arr=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0)))), have=new Set(local.map(g=>g.id));
+      for(const g of Array.isArray(arr)?arr:[]){
+        if(!g||typeof g.id!=='string'||g.id.length<4||g.id.length>60||have.has(g.id)||!PN.has(g.p)||!Array.isArray(g.r)||g.r.length!==ROUNDS) continue;
+        const r=g.r.map(x=>({s:String(x&&x.s||''),g:Math.max(1,Math.round(+x.g)||1),a:+x.a||0,p:Math.max(0,Math.min(100,Math.round(+x.p)||0))}));
+        local.push({id:g.id,p:g.p,t:+g.t||Date.now(),r,total:r.reduce((s,x)=>s+x.p,0),v:SEASON,synced:false}); have.add(g.id); IMPORTED++ }
+      if(IMPORTED) ls.set(KEY,local);
+    }catch(e){}
+    try{ history.replaceState(null,'',location.pathname+location.search) }catch(e){}
+  } }
 let rawShared=[], db=null, canWrite=null, dbState='wait';
 let player=ls.get(PKEY,null); if(!PN.has(player)) player=null;
 let view='home', mapSel=null, eSel=null;
@@ -1017,6 +1031,7 @@ function drawIcon(){
   x.beginPath(); x.arc(352,426,30,0,Math.PI*2); x.fillStyle='#fff'; x.fill(); x.lineWidth=11; x.strokeStyle='#0d1330'; x.stroke();
   return c.toDataURL('image/png');
 }
+if(IMPORTED) setTimeout(()=>toast(IMPORTED===1?'Brought over 1 game from the old version.':'Brought over '+IMPORTED+' games from the old version.'),1500);
 try{ const ic=drawIcon(); for(const rel of ['icon','apple-touch-icon']){ const l=document.createElement('link'); l.rel=rel; l.href=ic; document.head.appendChild(l) } }catch(e){}
 render(); load(); initDb();
 }
