@@ -271,6 +271,16 @@ ol.feed{list-style:none;margin:10px 0 0;padding:0}.feed li{display:flex;align-it
 .zm button.t{width:auto;padding:0 12px;font-size:14px}
 .leg{position:absolute;left:12px;bottom:12px;right:70px;max-width:460px;background:rgba(10,16,48,.88);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .li{display:flex;align-items:center;gap:6px;white-space:nowrap}.li b{color:var(--ink)}.sw{width:14px;height:14px;border-radius:4px;display:inline-block;flex:none}
+.sw.nxs{background:repeating-linear-gradient(45deg,#2c3774 0 2px,#141b44 2px 6px);box-shadow:inset 0 0 0 1px #3a4580}
+.lp{font:inherit;font-size:14px;color:var(--mute);background:rgba(255,255,255,.06);border:0;border-radius:999px;padding:4px 12px 4px 4px;min-height:40px;cursor:pointer;box-shadow:inset 0 0 0 2px var(--pc,transparent);transition:opacity .2s,background .2s}
+.lp span{color:var(--ink);font-weight:700}.lp:hover{background:rgba(255,255,255,.12)}
+.lp.on{background:color-mix(in srgb,var(--pc) 34%,transparent);box-shadow:inset 0 0 0 2px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 55%,transparent)}
+.leg.has .lp:not(.on):not(.all){opacity:.5}.lp.all{padding:4px 14px;color:var(--ink);font-weight:700;background:rgba(255,255,255,.14)}
+.pbtn{display:flex;align-items:center;gap:8px;font:inherit;color:inherit;background:none;border:0;padding:4px 8px;margin:-4px -8px;border-radius:10px;cursor:pointer;min-height:40px}.pbtn:hover{background:var(--bg2)}
+.pleg span{font-weight:700}
+.spl{display:flex;align-items:center;gap:12px}.spl h2{font-size:24px;font-weight:900;line-height:1.1}
+.sps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.sps>div{background:var(--bg2);border-radius:12px;padding:10px;text-align:center}.sps b{display:block;font-size:22px;font-weight:900}.sps small{display:block;color:var(--mute);font-size:12px;line-height:1.25;margin-top:2px}
+.ink{color:var(--ink)}.spx{margin-top:16px;width:100%;min-height:46px;font-size:16px}
 .tbar{display:flex;height:12px;border-radius:6px;background:var(--bg2);overflow:hidden;margin:8px 0 4px}.tbar i{display:block;height:100%}
 .ownl{display:flex;align-items:center;gap:8px;margin:6px 0 0}.ownl b{color:var(--ink)}.tsub{font-size:13px;color:#4b5480}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#0d1330;padding:8px 11px;border-radius:10px;font-size:14px;line-height:1.35;box-shadow:0 6px 22px rgba(0,0,0,.45);opacity:0;transition:opacity .12s;white-space:nowrap;z-index:5}
@@ -448,7 +458,7 @@ let IMPORTED=0;
   } }
 let rawShared=[], db=null, canWrite=null, dbState='wait';
 let player=ls.get(PKEY,null); if(!PN.has(player)) player=null;
-let view='home', mapSel=null, eSel=null;
+let view='home', mapSel=null, eSel=null, spot=null;
 const pos=rank=>(N-rank)/(N-1)*100;
 const CAM='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9 4.5 7.6 6.5H5A2.5 2.5 0 0 0 2.5 9v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.6L15 4.5H9Zm3 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>';
 const PIC_KEY='sizzle.pics';
@@ -477,14 +487,12 @@ function allGames(){
 }
 let SC={},OC=null;
 const dirty=()=>{cache=null;SC={};OC=null};
-const dk=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
-function streak(gs){const days=new Set(gs.map(g=>dk(g.t)));const d=new Date();d.setHours(12,0,0,0);if(!days.has(dk(d)))d.setDate(d.getDate()-1);let s=0;while(days.has(dk(d))){s++;d.setDate(d.getDate()-1)}return s}
 function stats(p){ return SC[p]||(SC[p]=stats0(p)) }
 function stats0(p){
   const gs=allGames().filter(g=>g.p===p), tot=gs.map(g=>g.total), set=new Set(); let bull=0;
   for(const g of gs) for(const x of g.r){set.add(x[0]); if(x[3]>=95) bull++}
-  const n=gs.length;
-  return {n,gs,set,bull,avg:n?Math.round(tot.reduce((a,b)=>a+b,0)/n):0,best:n?Math.max(...tot):0,last:tot.slice(-5),streak:streak(gs),unl:[...set].filter(s=>FEAT[s]).length};
+  const n=gs.length, mean=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);
+  return {n,gs,set,bull,avg:n?mean(tot):0,best:n?Math.max(...tot):0,last:tot.slice(-5),form:n>=5?mean(tot.slice(-10)):0,unl:[...set].filter(s=>FEAT[s]).length};
 }
 /* territory: the best round score on a suburb owns it; to take it you must beat that score */
 function owners(){
@@ -664,6 +672,8 @@ function makeMap(svg,o){
   m.draw=(force)=>{
     if(!D) return; const W=svg.clientWidth,H=svg.clientHeight; if(!W||!H) return; if(!force&&W===m.W&&H===m.H) return; m.W=W;m.H=H;
     const s=d3.select(svg); s.selectAll('*').remove(); s.attr('viewBox',`0 0 ${W} ${H}`);
+    m.pat=s.append('defs').append('pattern').attr('id','nx-'+svg.id).attr('patternUnits','userSpaceOnUse').attr('width',6).attr('height',6).attr('patternTransform','rotate(45)');
+    m.pat.append('rect').attr('width',6).attr('height',6).attr('fill','#141b44'); m.pat.append('rect').attr('width',2).attr('height',6).attr('fill','#2c3774');
     m.root=s.append('g'); m.fitted=false; const p=o.pad||12;
     m.proj=d3.geoMercator().fitExtent([[p,p],[W-p,H-p-(o.padB||0)]],D); m.gp=d3.geoPath(m.proj);
     m.paths=m.root.append('g').selectAll('path').data(D.features).join('path').attr('d',m.gp);
@@ -674,7 +684,7 @@ function makeMap(svg,o){
     m.paint();
   };
   m.paint=()=>{ if(!m.paths) return;
-    m.paths.attr('fill',f=>o.fill(f.properties.n)).attr('class',f=>'sub '+(o.cls?o.cls(f.properties.n):''));
+    m.paths.attr('fill',f=>{ const c=o.fill(f.properties.n); return c===NX?`url(#nx-${svg.id})`:c }).attr('class',f=>'sub '+(o.cls?o.cls(f.properties.n):''));
     m.paths.filter(function(){return this.classList.contains('tgt')}).raise();
     if(o.focus){ const f=o.focus(m); m.fit(f) }
     m.ov.selectAll('*').remove(); if(o.overlay) o.overlay(m); m.scale(); };
@@ -688,7 +698,7 @@ function makeMap(svg,o){
     else { m.k=T.k; const tr=`translate(${T.x},${T.y}) scale(${T.k})`; if(RM||!m.fitted) m.root.attr('transform',tr); else m.root.transition().duration(650).attr('transform',tr) }
     m.fitted=true; };
   m.reset=()=>{ if(m.z) d3.select(svg).transition().duration(500).call(m.z.transform,m.home||d3.zoomIdentity) };
-  m.scale=()=>{ if(!m.ov) return; const k=m.k; m.ov.selectAll('text.lab').attr('font-size',(o.fs||13)/k).attr('stroke-width',4/k).attr('x',d=>d.x+d.dx/k).attr('y',d=>d.y+d.dy/k);
+  m.scale=()=>{ if(!m.ov) return; const k=m.k; if(m.pat) m.pat.attr('patternTransform',`rotate(45) scale(${1/k})`); m.ov.selectAll('text.lab').attr('font-size',(o.fs||13)/k).attr('stroke-width',4/k).attr('x',d=>d.x+d.dx/k).attr('y',d=>d.y+d.dy/k);
     m.ov.selectAll('text.pn2').attr('font-size',16/k).attr('stroke-width',5/k); m.ov.selectAll('circle.dot').attr('r',4/k);
     m.ov.selectAll('circle.ring').attr('r',16/k); };
   m.c=n=>{const f=FEAT[n];return f?m.gp.centroid(f):null};
@@ -700,8 +710,8 @@ function showTip(boxId,tipId,e,n){ const t=$(tipId); if(!e||!n){t.style.opacity=
   let x=px+14,y=py+14; if(x+w>box.width-6) x=px-w-14; if(y+h>box.height-6) y=py-h-14;
   t.style.left=Math.max(6,Math.min(box.width-w-6,x))+'px'; t.style.top=Math.max(6,Math.min(box.height-h-6,y))+'px' }
 const ink=c=>HAS3&&d3.lab(c).l>62?'#1f0d00':'#ffffff';
-const LOCK='#1d2655';
-const terr=n=>{const o=ownerOf(n); return o?PC[o.p]:LOCK};
+const LOCK='#1d2655', NX='nx', DIM='#0f163b';
+const terr=n=>{ if(!REC[n]) return NX; const o=ownerOf(n); return o?PC[o.p]:LOCK };
 const hmap=makeMap($('hmap'),{pad:16,padB:46,fill:terr,cls:n=>ownerOf(n)?'on':''});
 const loc=makeMap($('loc'),{pad:12,zoom:true,hover:(e,n)=>showTip('lbox','ltip',e,n),click:(n,e)=>showTip('lbox','ltip',e,n),
   fill:n=>{ if(!G) return LOCK; const r=G.picks[G.i]; if(n===r.n) return !G.locked?'#ffffff':G.after?PC[G.after]:'#4a5384'; return terr(n) },
@@ -716,13 +726,14 @@ const emap=makeMap($('emap'),{pad:14,zoom:true,hover:(e,n)=>showTip('ebox','etip
 });
 function pickRow(n){ eSel=eSel===n?null:n; for(const tr of $('eTab').querySelectorAll('tr[data-i]')) tr.classList.toggle('sel',!!G&&!!G.done&&G.done.r[+tr.dataset.i][0]===eSel); emap.paint(); if(eSel){const b=$('ebox').getBoundingClientRect(); if(b.top<64||b.bottom>innerHeight) $('ebox').scrollIntoView({block:'center',behavior:RM?'auto':'smooth'})} }
 const bmap=makeMap($('bmap'),{pad:16,zoom:true,
-  fill:terr, cls:n=>(ownerOf(n)?'on ':'')+(n===mapSel?'tgt':''),
+  fill:n=>{ if(!spot) return terr(n); const o=ownerOf(n); return o&&o.p===spot?PC[spot]:DIM },
+  cls:n=>{ const o=ownerOf(n); return ((spot?o&&o.p===spot:o)?'on ':'')+(n===mapSel?'tgt':'') },
   hover:(e,n)=>showTip('mbox','tip',e,n),
   click:(n,e)=>{mapSel=n;bmap.paint();renderInfo();showTip('mbox','tip',e,n)}});
 
 /* ---------- views ---------- */
 function show(v){
-  view=v;
+  view=v; if(v!=='map') spot=null;
   for(const [id,k] of [['vHome','home'],['vRound','round'],['vEnd','end'],['vBoard','board'],['vMap','map']]) $(id).hidden=k!==v;
   for(const b of $('tabs').children) b.setAttribute('aria-current',(b.dataset.v===v||(v==='end'&&b.dataset.v==='home'))?'page':'false');
   $('tabs').hidden=v==='round';
@@ -747,17 +758,27 @@ function renderHome(){
 
 /* ---------- game ---------- */
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+/* Rounds: unclaimed suburbs always come first. After that you only get other players' suburbs,
+   lowest score first and working up, never your own. A suburb you've already had a go at (since its
+   owner set that score) waits until you've tried the rest, so you climb the whole ladder before
+   anything repeats. A 100 can't be beaten, so those only come up if nothing else is left. */
+function ladder(p){
+  const O=owners().own, tries={}, rnd={};
+  for(const g of stats(p).gs) for(const x of g.r){ const o=O[x[0]]; if(o&&o.p!==p&&g.t>o.t) tries[x[0]]=(tries[x[0]]||0)+1 }
+  const L=POOL.filter(r=>O[r.n]&&O[r.n].p!==p); for(const r of L) rnd[r.n]=Math.random();
+  return L.sort((a,b)=>{ const A=O[a.n].pts, B=O[b.n].pts; return (A>=100)-(B>=100)||(tries[a.n]||0)-(tries[b.n]||0)||A-B||rnd[a.n]-rnd[b.n] });
+}
 function pick(p){
-  const played=stats(p).set, O=owners().own; let fresh=POOL.filter(r=>!played.has(r.n)), reset=false;
-  if(fresh.length<ROUNDS){fresh=POOL.slice();reset=true}
-  const rival=fresh.filter(r=>O[r.n]&&O[r.n].p!==p), open=fresh.filter(r=>!O[r.n]), nR=Math.min(2,rival.length);
-  let best=null;
-  for(let i=0;i<60;i++){
-    const a=shuffle(rival).slice(0,nR), src=open.length>=ROUNDS-nR?open:fresh.filter(r=>!a.includes(r));
-    const s=shuffle(a.concat(shuffle(src).filter(r=>!a.includes(r)).slice(0,ROUNDS-nR)));
-    if(s.length<ROUNDS) continue;
-    const ps=s.map(r=>r.pct), sp=Math.max(...ps)-Math.min(...ps); if(!best||sp>best.sp) best={s,sp}; if(sp>=45) break }
-  return {s:best?best.s:shuffle(fresh).slice(0,ROUNDS),reset};
+  const O=owners().own, held=r=>O[r.n].pts, open=POOL.filter(r=>!O[r.n]), lad=ladder(p);
+  if(open.length>=ROUNDS){                      // lots still to claim: up to 2 steals from the bottom of the ladder, the rest unclaimed
+    const a=lad.filter(r=>held(r)<100).slice(0,2), k=ROUNDS-a.length; let best=null;
+    for(let i=0;i<60;i++){ const s=shuffle(a.concat(shuffle(open).slice(0,k)));
+      const ps=s.map(r=>r.pct), sp=Math.max(...ps)-Math.min(...ps); if(!best||sp>best.sp) best={s,sp}; if(sp>=45) break }
+    return {s:best.s,reset:false};
+  }
+  const s=shuffle(open).concat(lad.slice(0,ROUNDS-open.length).sort((a,b)=>held(a)-held(b)));
+  if(s.length<ROUNDS) s.push(...POOL.filter(r=>O[r.n]&&O[r.n].p===p).sort((a,b)=>held(a)-held(b)).slice(0,ROUNDS-s.length)); // only when nothing else is left
+  return {s,reset:false};
 }
 const offBy=(g,r)=>Math.max(0,Math.abs(g-r.mid)-(r.tn-1)/2);
 function score(g,r){const d=offBy(g,r)/N*100; return d<=0.5?100:Math.round(100*Math.pow(Math.max(0,1-d/45),1.6))}
@@ -773,7 +794,6 @@ function start(){
   if(!player||!D) return;
   const {s,reset}=pick(player);
   G={player,picks:s,i:0,res:[],locked:false,id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),reset,known:new Set(stats(player).set)};
-  if(reset) toast("You've played every suburb! Starting a fresh lap.");
   show('round'); renderRound(); SFX.start();
 }
 function placeChip(el,p){
@@ -916,13 +936,14 @@ function boardHTML(){
     <div class="sp" title="Last ${s.last.length} games">${s.last.length?s.last.map(t=>`<i style="height:${Math.max(8,t/500*100)}%;background:${ramp(t/500)}"></i>`).join(''):'<em>No games</em>'}</div></div>`}).join('');
 }
 function ago(t){const s=(Date.now()-t)/1000; if(s<60)return 'just now'; if(s<3600)return Math.floor(s/60)+' min ago'; if(s<86400)return Math.floor(s/3600)+' h ago'; if(s<172800)return 'yesterday'; return new Date(t).toLocaleDateString('en-AU',{day:'numeric',month:'short'})}
-function pieHTML(){
+function pieHTML(btn){
   const O=owners(), tot=O.total, rows=PLAYERS.map(p=>({p:p.n,v:O.count[p.n]})).sort((a,b)=>b.v-a.v);
   if(!tot) return '<div class="pie empty"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#1d2655"/></svg><p class="mute">No territory claimed yet.</p></div>';
   const data=rows.filter(d=>d.v>0), arcs=d3.pie().value(d=>d.v).sort(null)(data), arc=d3.arc().innerRadius(0).outerRadius(92), lab=d3.arc().innerRadius(56).outerRadius(56);
   const sl=arcs.map(a=>{const sh=a.data.v/tot, c=PC[a.data.p], [x,y]=data.length>1?lab.centroid(a):[0,0];
     return `<path d="${arc(a)}" fill="${c}"><title>${a.data.p}: ${a.data.v} suburb${a.data.v>1?'s':''}, ${Math.round(sh*100)}%</title></path>`+(sh>=.08?`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" dy=".35em" text-anchor="middle" fill="${ink(c)}">${Math.round(sh*100)}%</text>`:'')}).join('');
-  return `<div class="pie"><svg viewBox="0 0 200 200" role="img" aria-label="Share of claimed territory by player"><g transform="translate(100,100)">${sl}</g></svg><ul class="pleg">${rows.map(d=>`<li title="${d.p}"><i class="sw" style="background:${PC[d.p]}"></i>${avatar(d.p,'sm')}<b>${Math.round(d.v/tot*100)}%</b></li>`).join('')}</ul></div>`;
+  return `<div class="pie"><svg viewBox="0 0 200 200" role="img" aria-label="Share of claimed territory by player"><g transform="translate(100,100)">${sl}</g></svg><ul class="pleg">${rows.map(d=>{ const in_=`<i class="sw" style="background:${PC[d.p]}"></i>${avatar(d.p,'sm')}<span>${d.p}</span><b>${Math.round(d.v/tot*100)}%</b>`;
+    return btn?`<li><button class="pbtn" data-spot="${d.p}" aria-pressed="false" title="Show only ${d.p}'s territory">${in_}</button></li>`:`<li>${in_}</li>` }).join('')}</ul></div>`;
 }
 function renderBoard(){
   $('board').innerHTML=boardHTML();
@@ -932,14 +953,14 @@ function renderBoard(){
   const O=owners(), st=PLAYERS.map(p=>({p:p.n,s:stats(p.n),own:O.count[p.n],steal:O.steals[p.n]}));
   const most=f=>st.reduce((a,b)=>f(b)>f(a)?b:a);
   const top=gs.reduce((a,b)=>b.total>a.total?b:a);
-  const tm=most(x=>x.own), sl=most(x=>x.steal), bl=most(x=>x.s.bull), sk=most(x=>x.s.streak);
+  const tm=most(x=>x.own), sl=most(x=>x.steal), bl=most(x=>x.s.bull), fm=most(x=>x.s.form);
   const rec=(label,p,val)=>`<div><span class="mute">${label}</span><b class="rv">${p?avatar(p,'sm'):''}<span>${val}</span></b></div>`;
   $('recs').innerHTML=[
     rec('Most territory',tm.own?tm.p:null,tm.own?`${tm.own} suburb${tm.own>1?'s':''}`:'None yet'),
     rec('Most steals',sl.steal?sl.p:null,sl.steal?String(sl.steal):'None yet'),
     rec('Highest game',top.p,String(top.total)),
     rec('Most bullseyes',bl.s.bull?bl.p:null,bl.s.bull?String(bl.s.bull):'None yet'),
-    rec('Longest current streak',sk.s.streak?sk.p:null,sk.s.streak?`${sk.s.streak} day${sk.s.streak>1?'s':''}`:'–')
+    rec('Best form (last 10)',fm.s.form?fm.p:null,fm.s.form?`${fm.s.form} avg`:'After 5 games')
   ].join('');
   $('feed').innerHTML=gs.slice(-8).reverse().map(g=>`<li>${avatar(g.p)}<span><b>${g.p}</b> scored <b>${g.total}</b><br><span class="em">${g.r.map(x=>emo(x[3])).join('')}</span></span><small>${ago(g.t)}</small></li>`).join('');
 }
@@ -948,17 +969,28 @@ function renderBoard(){
 function renderMap(){
   if(!D) return;
   const O=owners(), tot=POOL.length||772;
-  $('leg').innerHTML=PLAYERS.map(p=>`<span class="li"><i class="sw" style="background:${PC[p.n]}"></i>${avatar(p.n,'sm')}<b>${O.count[p.n]}</b></span>`).join('')+`<span class="li"><i class="sw" style="background:${LOCK};box-shadow:inset 0 0 0 1px #3a4580"></i>${tot-O.total} unclaimed</span>`;
+  $('leg').innerHTML=PLAYERS.map(p=>`<button class="li lp${spot===p.n?' on':''}" data-spot="${p.n}" aria-pressed="${spot===p.n}" style="--pc:${PC[p.n]}" title="Show only ${p.n}'s territory">${avatar(p.n,'sm')}<span>${p.n}</span><b>${O.count[p.n]}</b></button>`).join('')
+    +(spot?`<button class="li lp all" data-spot="">Show everyone</button>`
+      :`<span class="li"><i class="sw" style="background:${LOCK};box-shadow:inset 0 0 0 1px #3a4580"></i>${tot-O.total} unclaimed</span><span class="li"><i class="sw nxs"></i>Park, not in the game</span>`);
+  $('leg').classList.toggle('has',!!spot);
   bmap.paint(); renderInfo();
 }
 function renderInfo(){
   const O=owners(), tot=POOL.length||772, el=$('mInfo');
-  let h=`<h3>Who owns the claimed territory</h3><p class="mute" style="margin:4px 0 0;font-size:14px">${O.total} of ${tot} suburbs claimed</p>${pieHTML()}<div style="height:16px"></div>`;
+  let h;
+  if(spot){
+    const mine=Object.entries(O.own).filter(([,o])=>o.p===spot).sort((a,b)=>a[1].pts-b[1].pts), c=mine.length, lock=mine.filter(([,o])=>o.pts>=100).length, weak=mine.filter(([,o])=>o.pts<100).slice(0,3);
+    h=`<div class="spl">${avatar(spot)}<div><h2>${spot}'s territory</h2><p class="mute" style="margin:2px 0 0;font-size:14px">Everyone else is blanked out</p></div></div>`
+      +`<div class="sps"><div><b>${c}</b><small>suburb${c===1?'':'s'}</small></div><div><b>${share(c)}</b><small>of Sydney</small></div><div><b>${lock}</b><small>locked at 100</small></div></div>`
+      +(weak.length?`<p class="mute" style="margin:12px 0 0;font-size:14px">Easiest to steal: ${weak.map(([n,o])=>`<b class="ink">${esc(n)}</b> ${o.pts}`).join(' · ')}</p>`:'')
+      +`<button class="btn ghost spx" data-spot="">Show everyone</button><div style="height:16px"></div>`;
+  } else h=`<h3>Who owns the claimed territory</h3><p class="mute" style="margin:4px 0 0;font-size:14px">${O.total} of ${tot} suburbs claimed · tap a name to see only their territory</p>${pieHTML(true)}<div style="height:16px"></div>`;
   if(mapSel){ const o=ownerOf(mapSel);
     h+=`<h2>${esc(mapSel)}</h2>`+(!REC[mapSel]?'<p class="mute" style="margin:4px 0 0">Not one of the game\'s suburbs.</p>':o?`<p class="ownl">${avatar(o.p,'sm')}<span>${o.p}'s territory · best score <b>${o.pts}</b></span></p>`:'<p class="mute" style="margin:4px 0 0">Unclaimed.</p>');
   } else h+='<p class="mute" style="margin:0">Tap or hover a suburb to see who owns it. Scroll or pinch to zoom, drag to move.</p>';
   el.innerHTML=h;
 }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-spot]'); if(!b||view!=='map') return; const p=b.dataset.spot||null; spot=p&&spot!==p?p:null; SFX.pick(); renderMap() });
 
 /* ---------- events ---------- */
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
